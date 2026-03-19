@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Measure — Text Analysis Tool</title>
+  <meta name="description" content="Analyze text: character count, word count, reading time, AI token estimates, and more.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📏</text></svg>">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface-2: #1a1a25;
+      --border: #2a2a3a;
+      --text: #e4e4e7;
+      --text-dim: #71717a;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.15);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+    }
+
+    .tagline {
+      color: var(--text-dim);
+      font-size: 1.1rem;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .char-count-live {
+      font-size: 0.875rem;
+      color: var(--text-dim);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    textarea {
+      width: 100%;
+      height: 400px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      font-size: 1rem;
+      color: var(--text);
+      resize: vertical;
+      font-family: inherit;
+      line-height: 1.7;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    textarea::placeholder {
+      color: var(--text-dim);
+    }
+
+    .results-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-title .icon {
+      font-size: 1rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 0.25rem;
+    }
+
+    .time-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    .time-stat {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .time-icon {
+      font-size: 1.5rem;
+    }
+
+    .time-info {
+      flex: 1;
+    }
+
+    .time-value {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .time-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .token-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .token-item {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 0.875rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .token-model {
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .token-count {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .token-cost {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-left: 0.5rem;
+    }
+
+    .limits-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .limit-item {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 0.875rem;
+    }
+
+    .limit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .limit-name {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .limit-status {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.125rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .limit-status.ok {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+    }
+
+    .limit-status.warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warning);
+    }
+
+    .limit-status.over {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--error);
+    }
+
+    .limit-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .limit-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .limit-fill.ok { background: var(--success); }
+    .limit-fill.warning { background: var(--warning); }
+    .limit-fill.over { background: var(--error); }
+
+    .limit-count {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 0.375rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-dim);
+      font-size: 0.875rem;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 1rem;
+      }
+
+      h1 {
+        font-size: 1.75rem;
+      }
+
+      textarea {
+        height: 250px;
+      }
+
+      .stats-grid,
+      .time-stats,
+      .limits-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📏 Measure</h1>
+      <p class="tagline">Text analysis for developers & content creators</p>
+    </header>
+
+    <div class="main-grid">
+      <div class="input-section">
+        <div class="section-header">
+          <span class="section-title">Your Text</span>
+          <span class="char-count-live" id="liveCount">0 characters</span>
+        </div>
+        <textarea 
+          id="textInput" 
+          placeholder="Paste or type your text here...
+
+Try pasting an article, blog post, tweet draft, or code snippet to see detailed analysis."
+        ></textarea>
+      </div>
+
+      <div class="results-section">
+        <!-- Basic Stats -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">📊</span>
+            Basic Statistics
+          </div>
+          <div class="stats-grid">
+            <div class="stat">
+              <div class="stat-value" id="charCount">0</div>
+              <div class="stat-label">Characters</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="charNoSpace">0</div>
+              <div class="stat-label">No Spaces</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="wordCount">0</div>
+              <div class="stat-label">Words</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="sentenceCount">0</div>
+              <div class="stat-label">Sentences</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="paragraphCount">0</div>
+              <div class="stat-label">Paragraphs</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="lineCount">0</div>
+              <div class="stat-label">Lines</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Time Estimates -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">⏱️</span>
+            Time Estimates
+          </div>
+          <div class="time-stats">
+            <div class="time-stat">
+              <span class="time-icon">👁️</span>
+              <div class="time-info">
+                <div class="time-value" id="readTime">0 sec</div>
+                <div class="time-label">Reading time (238 wpm)</div>
+              </div>
+            </div>
+            <div class="time-stat">
+              <span class="time-icon">🎤</span>
+              <div class="time-info">
+                <div class="time-value" id="speakTime">0 sec</div>
+                <div class="time-label">Speaking time (150 wpm)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Token Estimates -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">🤖</span>
+            AI Token Estimates
+          </div>
+          <div class="token-list">
+            <div class="token-item">
+              <span class="token-model">GPT-4 / GPT-4o</span>
+              <div>
+                <span class="token-count" id="gpt4Tokens">0</span>
+                <span class="token-cost" id="gpt4Cost">~$0.00</span>
+              </div>
+            </div>
+            <div class="token-item">
+              <span class="token-model">Claude 3.5 Sonnet</span>
+              <div>
+                <span class="token-count" id="claudeTokens">0</span>
+                <span class="token-cost" id="claudeCost">~$0.00</span>
+              </div>
+            </div>
+            <div class="token-item">
+              <span class="token-model">Claude 3 Opus</span>
+              <div>
+                <span class="token-count" id="opusTokens">0</span>
+                <span class="token-cost" id="opusCost">~$0.00</span>
+              </div>
+            </div>
+            <div class="token-item">
+              <span class="token-model">Gemini 1.5 Pro</span>
+              <div>
+                <span class="token-count" id="geminiTokens">0</span>
+                <span class="token-cost" id="geminiCost">~$0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Platform Limits -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">📱</span>
+            Platform Limits
+          </div>
+          <div class="limits-grid">
+            <div class="limit-item">
+              <div class="limit-header">
+                <span class="limit-name">Twitter/X</span>
+                <span class="limit-status ok" id="twitterStatus">OK</span>
+              </div>
+              <div class="limit-bar">
+                <div class="limit-fill ok" id="twitterFill" style="width: 0%"></div>
+              </div>
+              <div class="limit-count" id="twitterCount">0 / 280</div>
+            </div>
+            <div class="limit-item">
+              <div class="limit-header">
+                <span class="limit-name">LinkedIn</span>
+                <span class="limit-status ok" id="linkedinStatus">OK</span>
+              </div>
+              <div class="limit-bar">
+                <div class="limit-fill ok" id="linkedinFill" style="width: 0%"></div>
+              </div>
+              <div class="limit-count" id="linkedinCount">0 / 3,000</div>
+            </div>
+            <div class="limit-item">
+              <div class="limit-header">
+                <span class="limit-name">SMS (1 segment)</span>
+                <span class="limit-status ok" id="smsStatus">OK</span>
+              </div>
+              <div class="limit-bar">
+                <div class="limit-fill ok" id="smsFill" style="width: 0%"></div>
+              </div>
+              <div class="limit-count" id="smsCount">0 / 160</div>
+            </div>
+            <div class="limit-item">
+              <div class="limit-header">
+                <span class="limit-name">Meta Title</span>
+                <span class="limit-status ok" id="metaStatus">OK</span>
+              </div>
+              <div class="limit-bar">
+                <div class="limit-fill ok" id="metaFill" style="width: 0%"></div>
+              </div>
+              <div class="limit-count" id="metaCount">0 / 60</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Built with ☕ by <a href="https://entazis.dev">entazis.dev</a>
+    </footer>
+  </div>
+
+  <script>
+    const textInput = document.getElementById('textInput');
+    
+    // Approximate token estimation (rough heuristic based on char/word ratios)
+    function estimateTokens(text) {
+      if (!text) return 0;
+      // GPT/Claude tokenizers typically produce ~1 token per 4 chars for English
+      // Code tends to be more token-dense (~1 token per 3 chars)
+      const hasCode = /[{}\[\]();=<>]/.test(text);
+      const ratio = hasCode ? 3 : 4;
+      return Math.ceil(text.length / ratio);
+    }
+
+    function countWords(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return 0;
+      return trimmed.split(/\s+/).filter(w => w.length > 0).length;
+    }
+
+    function countSentences(text) {
+      if (!text.trim()) return 0;
+      // Match sentence-ending punctuation followed by space or end
+      const matches = text.match(/[.!?]+(?:\s|$)/g);
+      return matches ? matches.length : 0;
+    }
+
+    function countParagraphs(text) {
+      if (!text.trim()) return 0;
+      return text.split(/\n\s*\n/).filter(p => p.trim().length > 0).length;
+    }
+
+    function countLines(text) {
+      if (!text) return 0;
+      return text.split('\n').length;
+    }
+
+    function formatTime(minutes) {
+      if (minutes < 1) {
+        return `${Math.round(minutes * 60)} sec`;
+      } else if (minutes < 60) {
+        const mins = Math.floor(minutes);
+        const secs = Math.round((minutes - mins) * 60);
+        return secs > 0 ? `${mins}m ${secs}s` : `${mins} min`;
+      } else {
+        const hours = Math.floor(minutes / 60);
+        const mins = Math.round(minutes % 60);
+        return mins > 0 ? `${hours}h ${mins}m` : `${hours} hr`;
+      }
+    }
+
+    function formatNumber(n) {
+      return n.toLocaleString();
+    }
+
+    function formatCost(tokens, pricePerMillion) {
+      const cost = (tokens / 1000000) * pricePerMillion;
+      if (cost < 0.01) return '~$0.00';
+      return `~$${cost.toFixed(3)}`;
+    }
+
+    function updateLimit(id, current, max) {
+      const pct = Math.min((current / max) * 100, 100);
+      const status = current <= max * 0.8 ? 'ok' : current <= max ? 'warning' : 'over';
+      
+      document.getElementById(`${id}Status`).textContent = current > max ? 'OVER' : current > max * 0.8 ? 'CLOSE' : 'OK';
+      document.getElementById(`${id}Status`).className = `limit-status ${status}`;
+      document.getElementById(`${id}Fill`).style.width = `${Math.min(pct, 100)}%`;
+      document.getElementById(`${id}Fill`).className = `limit-fill ${status}`;
+      document.getElementById(`${id}Count`).textContent = `${formatNumber(current)} / ${formatNumber(max)}`;
+    }
+
+    function analyze() {
+      const text = textInput.value;
+      const chars = text.length;
+      const charsNoSpace = text.replace(/\s/g, '').length;
+      const words = countWords(text);
+      const sentences = countSentences(text);
+      const paragraphs = countParagraphs(text);
+      const lines = countLines(text);
+      const tokens = estimateTokens(text);
+
+      // Live count
+      document.getElementById('liveCount').textContent = `${formatNumber(chars)} character${chars !== 1 ? 's' : ''}`;
+
+      // Basic stats
+      document.getElementById('charCount').textContent = formatNumber(chars);
+      document.getElementById('charNoSpace').textContent = formatNumber(charsNoSpace);
+      document.getElementById('wordCount').textContent = formatNumber(words);
+      document.getElementById('sentenceCount').textContent = formatNumber(sentences);
+      document.getElementById('paragraphCount').textContent = formatNumber(paragraphs);
+      document.getElementById('lineCount').textContent = formatNumber(lines);
+
+      // Time estimates
+      const readMinutes = words / 238; // avg adult reading speed
+      const speakMinutes = words / 150; // avg speaking speed
+      document.getElementById('readTime').textContent = formatTime(readMinutes);
+      document.getElementById('speakTime').textContent = formatTime(speakMinutes);
+
+      // Token estimates (prices as of 2026)
+      // GPT-4o: $2.50/M input
+      // Claude Sonnet: $3/M input
+      // Claude Opus: $15/M input
+      // Gemini 1.5 Pro: $1.25/M input
+      document.getElementById('gpt4Tokens').textContent = formatNumber(tokens);
+      document.getElementById('gpt4Cost').textContent = formatCost(tokens, 2.50);
+      document.getElementById('claudeTokens').textContent = formatNumber(tokens);
+      document.getElementById('claudeCost').textContent = formatCost(tokens, 3);
+      document.getElementById('opusTokens').textContent = formatNumber(tokens);
+      document.getElementById('opusCost').textContent = formatCost(tokens, 15);
+      document.getElementById('geminiTokens').textContent = formatNumber(tokens);
+      document.getElementById('geminiCost').textContent = formatCost(tokens, 1.25);
+
+      // Platform limits
+      updateLimit('twitter', chars, 280);
+      updateLimit('linkedin', chars, 3000);
+      updateLimit('sms', chars, 160);
+      updateLimit('meta', chars, 60);
+    }
+
+    // Analyze on input
+    textInput.addEventListener('input', analyze);
+
+    // Initial analysis
+    analyze();
+  </script>
+
+  <!-- Tracking -->
+  <script>
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        metrics: [{
+          name: 'web_page_visits',
+          type: 'counter',
+          value: 1,
+          labels: { site: 'measure', page: location.pathname }
+        }]
+      })
+    }).catch(() => {});
+  </script>
+</body>
+</html>
